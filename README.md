@@ -54,3 +54,7 @@ JSON on stdout: `risk_score` (1-10), `secrets_found`, `security_issues`, `logic_
 - Entropy detection can raise false positives. There is deliberately no inline "ignore" comment, since a PR author could use it to skip the gate. Tune `src/secret_scanner.py` instead.
 - The LLM reads attacker-controlled text and can be steered by it. It can add risk but cannot cancel a scanner hit. Keep human review.
 - Fork and Dependabot PRs are scanned without AI. Their read-only token may prevent the comment; see the job summary.
+
+Test change.
+
+Test change.
