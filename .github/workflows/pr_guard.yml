@@ -1,0 +1,63 @@
+name: PR-Guard AI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Never switch this to pull_request_target while checking out PR code.
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Run the auditor from the BASE branch so a PR cannot rewrite its own judge.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - id: tool
+        run: |
+          if [ -f src/main.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::PR-Guard is not on the base branch yet. Audit starts after this is merged."
+          fi
+      - if: steps.tool.outputs.present == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: steps.tool.outputs.present == 'true'
+        run: pip install -r requirements.txt
+      - if: steps.tool.outputs.present == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Fork and Dependabot PRs get no repository secrets: scan only.
+          NO_AI: ${{ (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && '--no-ai' || '' }}
+        run: python -m src.main $NO_AI
