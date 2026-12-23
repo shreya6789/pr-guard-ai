@@ -56,3 +56,5 @@ JSON on stdout: `risk_score` (1-10), `secrets_found`, `security_issues`, `logic_
 - Fork and Dependabot PRs are scanned without AI. Their read-only token may prevent the comment; see the job summary.
 
 Test change.
+
+Test change.
