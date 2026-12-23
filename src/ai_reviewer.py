@@ -93,7 +93,7 @@ class LLMClient:
                 "response_format": {"type": "json_object"}}
         for attempt in range(4):
             try:
-                response = self.session.post(self.url, json=body, headers=self.headers, timeout=90)
+                response = self.session.post(self.url, json=body, headers=self.headers, timeout=500)
             except requests.RequestException as exc:
                 error = type(exc).__name__
             else:
